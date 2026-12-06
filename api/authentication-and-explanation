@@ -1,0 +1,25 @@
+The application uses an authentication mechanism to control access to admin-related API operations. I checked the login and token-validation endpoints using Chrome DevTools Network tab and inspected the HTTP methods, request payloads, response status codes and response bodies.
+
+# 1. How the API accepts credentials
+The admin login request was sent to:
+POST /ui-api/auth/login
+
+The request contains the administrator's login credentials. After submitting valid credentials, the API returned:
+- HTTP Status: 200 OK
+- Response: A successful authentication response containing an authentication token.
+The application also provides a token-validation endpoint:
+POST /ui-api/auth/validate
+
+This endpoint returned HTTP 200 OK during my test, indicating that the submitted authentication token was accepted.
+
+# 2. How I verified authentication
+I used Chrome DevTools:
+1. Opened the application and navigated to the admin login page.
+2. Opened DevTools → Network → Fetch/XHR.
+3. Logged in using valid admin credentials.
+4. Inspected the POST /ui-api/auth/login request and confirmed the HTTP 200 response and token in the response.
+5. Inspected the POST /ui-api/auth/validate request and confirmed its HTTP 200 response.
+
+
+ The API accepts administrator credentials through a POST request to /ui-api/auth/login. When valid credentials are provided, it returns HTTP 200 with an authentication token. When invalid credentials are provided, it returns HTTP 200 with the response message "Bad credentials" and does not return a token.
+This indicates that the API distinguishes successful and unsuccessful authentication through the response body rather than the HTTP status code.

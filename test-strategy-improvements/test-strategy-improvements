@@ -1,0 +1,119 @@
+## 1. Test Strategy and Test Pyramid
+The testing strategy for AutomationTesting.online should focus on validating the application at different levels, from individual components to complete user workflows. The objective is to identify defects early, maintain application stability, and ensure that changes in the Admin panel are correctly reflected on the public website.
+I would follow a risk-based testing approach, prioritising critical workflows such as room availability, booking creation, booking validation, admin room management, and contact message submission.
+
+I would distribute testing across four levels:
+# Unit Testing: 
+  Date validation, room pricing calculations, email/phone validation, name length, contact message length, and booking rules.
+# API Testing:	
+  Room listing, availability search, booking creation, invalid inputs, authentication, room CRUD, reports, and contact messages.
+# UI End-to-End Testing: 
+  Homepage navigation, availability search, successful booking, admin login, room management, and contact message submission.
+# Manual Exploratory Testing: 
+  Layout, usability, calendar behaviour, unavailable dates, overlapping bookings, responsive behaviour, accessibility, and unexpected workflows.
+
+Reason for this distribution: Unit and API tests should form the largest portion because they are fast, reliable, and easier to maintain. UI automation should focus on important end-to-end workflows because it is slower and more sensitive to UI changes. Manual exploratory testing is necessary to identify unexpected behaviour that predefined test cases might miss.
+
+## 2. Smoke Suite, Regression Suite and Release Checklist
+# 2.1 Smoke Test Suite
+The smoke suite will contain critical tests that must pass after every new build or deployment before proceeding with detailed testing.
+Following Test case IDs are referred from test-cases.xlsx
+- TC-001	Homepage loads successfully	
+- TC-015	Check room availability	
+- TC-011	Successful room booking	
+- TC-018	Admin login	
+- TC-022	Contact message submission
+- TC-030	Booking appears in Admin Report
+
+# 2.2 Regression Test Suite
+The regression suite will cover all 35 test cases, with additional focus on previously identified defects and critical business workflows.
+Following Test case IDs are referred from test-cases.xlsx
+- Homepage and UI	- TC-001 to TC-005: navigation, room layout, booking form, availability section, admin layout.
+- UX and Validation - TC-006 to TC-010: login feedback, booking validation, recovery, contact form feedback, unavailable-room feedback.
+- Booking and Functional - TC-011 to TC-017: booking, pricing, calendar availability, long stays, date restrictions, overlapping bookings.
+- Admin Operations - TC-018 to TC-021: authentication, room creation, editing/deletion, admin booking.
+- Contact and Integration - TC-022, TC-030 to TC-032: message receipt, booking/report consistency, UI/API agreement, unread message count.
+- Negative and Edge Cases - TC-023 to TC-029: invalid email, phone boundaries, name validation, contact boundaries, duplicate rooms, invalid prices, interrupted booking.
+- Non-functional - TC-033 to TC-035: accessibility, performance, and security.
+
+# 2.3 Release Checklist
+Before releasing a build, I would verify:
+- [ ] All critical smoke tests pass.
+- [ ] No unresolved critical or high-severity defects.
+- [ ] Availability search and booking workflows work correctly.
+- [ ] Booking date restrictions and overlap validation work correctly.
+- [ ] Booking prices are calculated correctly.
+- [ ] Admin login and protected API endpoints work correctly.
+- [ ] Room creation, editing, and deletion work correctly.
+- [ ] Public room details and Admin room details remain consistent.
+- [ ] Contact messages reach the Admin Messages section.
+- [ ] Booking information is correctly reflected in Admin Reports.
+- [ ] API responses and UI feedback are consistent.
+- [ ] Basic accessibility, browser compatibility, and performance checks are completed.
+- [ ] Regression test results are documented.
+- [ ] Test data and environment are ready for the next release.
+
+## 3. Test Data Management and Flaky Tests
+# 3.1 Test Data Management
+Since the assessment environment can reset and may be shared with other testers, test data must be managed carefully.
+I would follow these practices:
+1. Unique test data: Use unique names, email addresses, and room numbers for every execution wherever possible. For example, TestUser_0612 and test0612@example.com.
+2. Separate data sets: Maintain separate valid, invalid, boundary, and negative test data for booking, room management, and contact forms.
+3. Pre-execution checks: Verify room availability and selected dates before executing booking-related test cases.
+4. Avoid shared data conflicts: Do not modify or delete records created by other testers.
+5. Cleanup: Remove test bookings, rooms, and messages after execution when permitted.
+6. Environment reset: Document when the environment resets and recreate the required test data before executing tests.
+7. Credential management: Store admin credentials in Postman environment variables or secure automation configuration rather than hardcoding them.
+# 3.2 Handling Flaky Tests
+Flaky tests produce inconsistent results across executions without any actual application change.
+To reduce them, I would:
+- Use explicit waits instead of fixed sleep statements.
+- Make test cases independent so one test does not rely on another test's execution.
+- Use unique booking dates and room numbers to avoid conflicts with other testers.
+- Avoid parallel execution when multiple tests modify the same room or booking records.
+- Capture screenshots, API responses, browser logs, and timestamps when a test fails.
+- Use limited retries for temporary infrastructure failures, while recording the original failure.
+- Identify whether failures are caused by application defects, network issues, shared test data, or automation scripts.
+The objective is to ensure that test failures are reproducible and that genuine application defects are not hidden by unnecessary retries.
+
+## 4. Three Quality Measures to Track First
+I would initially track the following three quality measures:
+# 1. Critical Workflow Pass Rate	
+What I would track - Percentage of successful executions for booking, availability, admin login, room management, and message submission.	
+Why - These workflows directly affect the main functionality and business operations of the application.
+# 2. Defect Count by Severity and Module	
+What I would track - Number of open and closed defects categorised as Critical, High, Medium, and Low across Booking, Admin and UI modules.	
+Why - Helps identify high-risk modules and prioritise defect fixes.
+# 3. Automation Stability Rate
+What I would track - Automation pass rate, flaky test percentage, and repeated failures across test executions.
+Why - Helps determine whether the automated test suite provides reliable feedback about application quality.
+
+These metrics would be reviewed after every test cycle to identify recurring issues and measure quality improvements across releases.
+
+## 5. Five Prioritised Product and Testing Improvements
+Based on the 35 test cases and the observations from exploratory and API testing, I would recommend the following improvements.
+
+# 1. Booking with the same check-in and check-out date was accepted, and bookings overlapping unavailable dates were also accepted during exploratory testing.	
+Recommend Change - Enforce server-side date validation and availability checks before creating bookings. Reject invalid date ranges and overlapping reservations with clear error messages.	
+Effort: Medium. Value: Very High. Prevents double bookings and invalid reservations.
+
+# 2. Duplicate room numbers could be created in the Admin panel without a warning.	
+Recommend Change - Implement server-side uniqueness validation for room numbers and display a clear duplicate-room error message.	
+Effort: Low–Medium. Value: High. Prevents duplicate records and room management issues.
+
+# 3. Admin booking attempts returned a failure message, although calendar date markings appeared to change.	
+Recommend Change - Make booking creation transactional so booking records and calendar availability update together. Display consistent success or failure feedback.	
+Effort: Medium–High. Value: Very High. Prevents inconsistent booking data.
+
+# 4. A newly created room appeared in the Admin room list but was not visible in the public room listing during testing.	
+Recommend Change - Improve synchronisation between Admin room management and public room listings. Add integration tests for room creation, editing, and deletion.	
+Effort: Medium. Value: High. Ensures customers see accurate room information.
+
+# 5. Room deletion occurred without a confirmation prompt.	
+Recommend Change - Add a confirmation dialog before deletion and display clear feedback after the operation.	
+Effort: Low. Value: Medium–High. Reduces accidental deletion and improves usability.
+
+## 6. Conclusion
+My testing strategy would combine automation and manual exploratory testing to provide confidence in both individual functionalities and complete user workflows.
+I would prioritise booking accuracy, availability validation, room management, and contact message handling because these are essential to the application's business operations.
+A well-maintained smoke and regression suite, reliable test data, and continuous monitoring of quality metrics would help identify defects early, reduce repeated failures, and improve the overall reliability of the application.

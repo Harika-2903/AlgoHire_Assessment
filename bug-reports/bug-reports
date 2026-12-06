@@ -1,0 +1,187 @@
+## BUG-01: Admin-created room is not visible on the public website
+- Kind: API / Integration Bug – Admin-to-Public Synchronisation 
+- Environment: Website: Windows 11, Chrome 159.0.8154.59, desktop, automationintesting.online
+
+# Steps to reproduce:
+1. Log in to the admin dashboard.
+2. Create a new room with room number 104, room type Single and price 200.
+3. Observe the response from the room creation request.
+4. Open the public website.
+5. Inspect the public room list.
+6. Send GET /ui-api/room and check whether Room 104 is returned.
+
+# Actual result: 
+The admin room creation request returned HTTP 200 with {"success":true}. However, the subsequent public room-list response contained Rooms 101 and 102 only. Room 104 was not visible.
+# Expected result: 
+After successful room creation, the new room should be available in the public room listing, provided it is intended to be publicly bookable and no publication or availability filter excludes it.
+Source: 
+Expected integration between admin room management and the public room listing.
+
+# Severity: 
+Critical. This issue affects the core room-management and booking functionality. Although the admin dashboard confirms that Room 104 was created successfully, customers cannot find the room in the public listing. 
+# Priority: 
+P0. because the issue requires prompt resolution to prevent potential booking and revenue loss.
+
+# Evidence
+-  evidence/evidence1.pdf
+--------------------------------------------------------------------------------------------------------------------------------------------------
+## BUG-02: One booking is charged twice (duplicate captured payment)
+- Kind: Data problem. 
+- Environment: PostgreSQL [version]
+
+# Steps to reproduce:
+1. Create the tables and insert the seed data.
+2. Run audit query A11 (captured charges grouped by booking_id, amount and paid_at, keeping groups with more than one row).
+
+# Actual result: 
+booking_id 2, amount 7500, paid_at 2026-02-03 11:31:00 appears twice (payment ids 2 and 3), both captured. 
+Booking 2's totalprice is 7500, so 15000 was captured for a 7500 stay. 
+# Expected result: 
+Exactly one captured charge per payment. Source: the booking's totalprice (7500) compared with the amount collected. 
+# Severity: 
+Critical. The guest is charged double. 
+# Priority: 
+P0. Money is involved, and it needs a refund and an explanation to the guest.
+
+# Evidence:
+- evidence/evidence2.pdf
+--------------------------------------------------------------------------------------------------------------------------------------------------
+## BUG-03: Bookings in the past are accepted by the website and the APIs
+- Kind: Bug (validation). 
+- Related test case: TC-016. 
+- Environment: Website: Windows 11, Chrome 159.0.8154.59, desktop.
+
+# Steps to reproduce:
+1. On 5 Dec 2026 open a room page. Past days are not greyed out (only days of the previous month are).
+2. Select dates in past, click Reserve Now, enter made-up details and submit.
+3. API: send POST /ui-api/booking with checkin 2000-01-01 and checkout 2000-01-03 (W-05).
+
+# Actual result: 
+The website confirms past dates booking. The website API returned 201 Created for the year-2000 dates.
+# Expected result: 
+Past dates cannot be selected, and the server rejects them with a clear error. 
+Source: no written rule; standard booking behaviour (assumption A1 in my test cases, product owner question 1 still open). 
+# Severity: 
+Major. Invalid bookings distort occupancy and the Report; there is no direct harm to a guest. 
+# Priority: 
+P1. Any guest can trigger it, and the fix is one validation in the website and the API. 
+
+# Evidence:
+- evidence/evidence3.pdf
+--------------------------------------------------------------------------------------------------------------------------------------------------
+## BUG-04: Admin Report says “Failed to create booking” although the booking was created
+- Kind: Bug (UI and API disagree; state change in the admin area). 
+- Related test cases: TC-021, TC-031. 
+- Environment: Windows 11, Chrome 159.0.8154.59, desktop, automationintesting.online admin.
+
+# Steps to reproduce:
+1. Log in as admin and open Report.
+2. Select 7–9 Dec 2026.
+3. In the dialog enter first name “Test”, last name “set”, choose room 101 and Deposit paid false.
+4. Click Book, then compare the dialog, the booking response in DevTools and the Report.
+
+# Actual result: 
+In Admin UI The dialog shows the red message “Failed to create booking”, but once navigate back to the Report Page teh booking is listed in the calendar
+The POST /ui-api/booking response, however, contains bookingid 6, dates 2026-12-07 to 2026-12-09 and roomid 1 [status code: add from the Headers tab], and GET /ui-api/report then lists “Test set – Room: 101” for 2026-12-07 to 2026-12-09. The calendar also marks the dates (Session 2). 
+
+# Expected result: 
+The dialog shows success when the booking is stored. If the booking really failed, nothing is stored. 
+Source: the response carries a bookingid and the Report lists the booking. 
+# Severity: 
+Major. A core admin action gives false feedback. 
+# Priority: 
+P1. The owner is likely to retry and create duplicates, which is worse because overlap checking is unreliable (BUG-01). 
+
+# Evidence:
+- evidence/evidence4.pdf
+--------------------------------------------------------------------------------------------------------------------------------------------------
+## BUG-05: The API accepts a booking for a room that does not exist
+- Kind: Bug (API validation, data integrity; the website and its API disagree). 
+- Environment: Postman [version], Windows 11, https://automationintesting.online/ui-api. 
+
+# Steps to reproduce:
+1. Capture POST /ui-api/booking from the website (room 2) and replay it in Postman.
+2. Change roomid to 9999999 (W-04), keep dates 2027-01-05 to 2027-01-07 and made-up guest details.
+3. Compare with the website, which only offers existing rooms.
+
+# Actual result: 
+201 Created, bookingid 10, roomid 9999999. Related evidence: a Report row “Room: 95627” in Session 3 matched no room I captured, and audit query A7 finds booking 6 pointing to room_id 9, which does not exist. 
+# Expected result: 
+The request is rejected (400 or 404) with a clear message. 
+Source: the website only offers existing rooms; referential integrity (Part 5, A7). 
+
+# Severity: 
+Major. Orphaned bookings cannot be managed by the owner and break reports. 
+# Priority: 
+P1. A lookup before insert fixes it, and it stops rows like the one in A7. 
+# Evidence: 
+- evidence/evidence5.pdf
+--------------------------------------------------------------------------------------------------------------------------------------------------
+## BUG-06: Restful-booker POST /booking accepts checkout before check-in and a negative price
+- Kind: Bug (API validation). 
+- Related: requests C-04 and C-06; Part 5 audit A6. 
+- Environment: Postman [version], Windows 11, https://restful-booker.herokuapp.com.
+
+# Steps to reproduce: 
+Send POST /booking (headers Content-Type and Accept: application/json) with a valid body except:
+1.  checkin 2027-01-07 and checkout 2027-01-05.
+2.  totalprice -50.
+
+# Actual result: 
+(1) 200 OK, bookingid 2042, dates stored as sent. (2) 200 OK, bookingid 2268, totalprice -50. 
+# Expected result: 
+A 4xx validation error for both, and no booking created. 
+Source: the apidoc documents only Success 200 and no validation rules, so the expectation is the rule used in my Part 5 audit: checkout must be after check-in and price must not be negative. 
+
+# Severity: 
+Major. Impossible stays and negative revenue enter the data. 
+# Priority: 
+P2. It is not on the guest path, but the same rows appear in the audit data (A6 finds bookings 3 and 4). 
+Evidence: Postman C-04 and C-06 screenshots; query A6 output.
+
+# Evidence: 
+- evidence/evidence6.pdf
+--------------------------------------------------------------------------------------------------------------------------------------------------
+## BUG-07: A room can be deleted without confirmation (UX)
+- Kind: Bug (API business rule; the website and its API disagree). 
+- Environment: Postman [version], Windows 11, https://automationintesting.online/ui-api.
+
+# Steps to reproduce:
+1. Replay the captured POST /ui-api/booking (roomid 2, dates 2027-01-05 to 2027-01-07, made-up guest, phone 01234567890).
+2. Change depositpaid from false to true (W-06) and send.
+
+# Actual result: 
+201 Created, bookingid 5, depositpaid: true. The website form always sends false, offers no way to change it, and there is no payment step.
+# Expected result: 
+The server ignores or rejects a guest-supplied depositpaid; only the owner (or a real payment) sets it. 
+Source: the public form's behaviour and the admin dialog's separate Deposit paid field. 
+
+# Severity: 
+Major. The client controls a payment-related field. 
+# Priority: 
+P2. It needs API access rather than the website, so it is less likely to be hit by guests. 
+
+--------------------------------------------------------------------------------------------------------------------------------------------------
+## BUG-08: Duplicate room numbers are accepted
+- Kind: Data problem and validation bug (admin area). 
+- Related test case: TC-027. 
+- Environment: Website admin: Windows 11, Chrome 159.0.8154.59, desktop
+
+# Steps to reproduce:
+1. Log in as admin and open Rooms.
+2. Create a room using a number that already exists (e.g. 101).
+3. Check the list. For the data: run audit query A1.
+
+# Actual result: 
+The room is created with no error or warning, and the Rooms list shows two rooms numbered 101 (a Single at 100 and a Double at 150). In the audit data, room_number 101 appears twice (room ids 1 and 6). The Report names bookings by room (“Room: 101”), so the two rooms cannot be told apart
+# Expected result: 
+The second room is rejected with a message such as “Room number 101 already exists”. 
+Source: assumption that room numbers identify physical rooms (product owner question 7); prevention UNIQUE(room_number) from the Part 5 audit. 
+
+# Severity: 
+Moderate. It is confusing and ambiguous, but no data is lost. 
+# Priority: 
+P2. It is an easy fix and prevents later booking mix-ups. Evidence: evidence/BUG-08_duplicate-room-101.png (admin Rooms list); query A1 output (room_number 101, occurrences 2, room_ids {1,6}).
+
+# Evidence: 
+- evidence/evidence8.pdf

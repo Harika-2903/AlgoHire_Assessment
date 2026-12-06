@@ -1,0 +1,64 @@
+{
+	"id": "a3a28d1f-f3c9-4555-beb9-082766fff2f6",
+	"name": "Default Environment",
+	"values": [
+		{
+			"key": "baseUrl",
+			"value": "https://www-sat.realpage.com/login/identity/connect/authorize",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "username",
+			"value": "",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "password",
+			"value": "",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "bookingId",
+			"value": "",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "permBookingId",
+			"value": "",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "firstname",
+			"value": "",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "lastname",
+			"value": "",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "uiBaseUrl",
+			"value": "",
+			"type": "default",
+			"enabled": true
+		}
+	],
+	"color": null,
+	"_postman_variable_scope": "environment",
+	"_postman_exported_at": "2026-12-06T06:06:27.230Z",
+	"_postman_exported_using": "Postman/12.39.6-261204-0231"
+}

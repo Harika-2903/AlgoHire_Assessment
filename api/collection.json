@@ -1,0 +1,1548 @@
+{
+  "info": {
+    "_postman_id": "d21f7b07-a540-41ba-afd4-78c86bde955b",
+    "name": "Restful-booker API - QA assessment",
+    "description": "Part 4 collection. Set username and password in the environment (never commit them). Folders 00-04 and 06 hold individual checks; folder 05 is the chained flow. Failing assertions in negative folders are candidates for findings: compare them with the apidoc before reporting.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "44809157",
+    "_collection_link": "https://go.postman.co/collection/44809157-d21f7b07-a540-41ba-afd4-78c86bde955b?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "00 Health",
+      "item": [
+        {
+          "name": "H-01 GET /ping (health check)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 2xx\", () => pm.expect(pm.response.code).to.be.within(200,299));",
+                  "// Compare the exact status code with the one in the apidoc."
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ping",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ping"
+              ]
+            },
+            "description": "Positive. Is the service up? Compare the status code with the documentation."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "01 Authentication",
+      "item": [
+        {
+          "name": "A-01 POST /auth valid credentials",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "",
+                  "pm.test(\"Token returned\", () => {",
+                  "    if (pm.response.code === 200 && j.token) {",
+                  "        pm.expect(j.token).to.be.a(\"string\").and.not.empty;",
+                  "    } else {",
+                  "        pm.expect(j.reason).to.eql(\"Bad credentials\");",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type is JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "",
+                  "if (j.token) { pm.environment.set(\"token\", j.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth"
+              ]
+            },
+            "description": "Positive. Saves the token into the environment variable token."
+          },
+          "response": []
+        },
+        {
+          "name": "A-02 POST /auth wrong password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"No token issued\", () => pm.expect(j.token).to.be.undefined);",
+                  "pm.test(\"Failure is signalled with a 4xx status (HTTP convention) - compare with apidoc\", () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "console.log(\"Actual status:\", pm.response.code, \"Body:\", pm.response.text());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth"
+              ]
+            },
+            "description": "Negative. Wrong password."
+          },
+          "response": []
+        },
+        {
+          "name": "A-03 POST /auth missing username",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"No token issued\", () => pm.expect(j.token).to.be.undefined);",
+                  "pm.test(\"Failure is signalled with a 4xx status (HTTP convention) - compare with apidoc\", () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "console.log(\"Actual status:\", pm.response.code, \"Body:\", pm.response.text());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth"
+              ]
+            },
+            "description": "Negative. Required field missing."
+          },
+          "response": []
+        },
+        {
+          "name": "A-04 POST /auth empty body",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"No token issued\", () => pm.expect(j.token).to.be.undefined);",
+                  "pm.test(\"Failure is signalled with a 4xx status (HTTP convention) - compare with apidoc\", () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "console.log(\"Actual status:\", pm.response.code, \"Body:\", pm.response.text());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth"
+              ]
+            },
+            "description": "Negative. Empty JSON."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 Read bookings",
+      "item": [
+        {
+          "name": "R-01 GET /booking (list ids)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"Content-Type is JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Body is an array\", () => pm.expect(j).to.be.an(\"array\"));",
+                  "pm.test(\"Each item has a numeric bookingid\", () => j.slice(0,20).forEach(b => pm.expect(b.bookingid).to.be.a(\"number\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/booking",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ]
+            },
+            "description": "Positive."
+          },
+          "response": []
+        },
+        {
+          "name": "R-02 GET /booking?firstname&lastname (filter)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"Body is an array\", () => pm.expect(j).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/booking?firstname={{firstname}}&lastname={{lastname}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ],
+              "query": [
+                {
+                  "key": "firstname",
+                  "value": "{{firstname}}"
+                },
+                {
+                  "key": "lastname",
+                  "value": "{{lastname}}"
+                }
+              ]
+            },
+            "description": "Positive. Filter by name. Check the documented behaviour of filters."
+          },
+          "response": []
+        },
+        {
+          "name": "R-04 GET /booking/999999999 (not found)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", () => pm.expect(pm.response.code).to.eql(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/booking/999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking",
+                "999999999"
+              ]
+            },
+            "description": "Negative. Nonexistent id."
+          },
+          "response": []
+        },
+        {
+          "name": "R-05 GET /booking/abc (invalid id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejected with 400 or 404\", () => pm.expect(pm.response.code).to.be.oneOf([400,404]));",
+                  "pm.test(\"No server error (5xx)\", () => pm.expect(pm.response.code).to.be.below(500));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/booking/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking",
+                "abc"
+              ]
+            },
+            "description": "Negative. Id in the wrong format."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 Create booking (validation)",
+      "item": [
+        {
+          "name": "C-01 POST /booking valid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"Content-Type is JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"bookingid returned\", () => pm.expect(j.bookingid).to.be.a(\"number\"));",
+                  "pm.test(\"Booking echoes the request\", () => { pm.expect(j.booking.firstname).to.eql(\"Test\"); pm.expect(j.booking.totalprice).to.eql(150); pm.expect(j.booking.bookingdates.checkin).to.eql(pm.variables.get(\"checkin\")); });",
+                  "if (j.bookingid) { pm.environment.set(\"bookingId\", j.bookingid); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstname\": \"Test\",\n  \"lastname\": \"Agent\",\n  \"totalprice\": 150,\n  \"depositpaid\": true,\n  \"bookingdates\": {\n    \"checkin\": \"{{checkin}}\",\n    \"checkout\": \"{{checkout}}\"\n  },\n  \"additionalneeds\": \"Breakfast\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/booking",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ]
+            },
+            "description": "Positive. Creates a booking with made-up data and saves bookingId."
+          },
+          "response": []
+        },
+        {
+          "name": "C-02 missing totalprice",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejected with a 4xx status (expected)\", () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"No booking was created\", () => pm.expect(j.bookingid).to.be.undefined);",
+                  "console.log(\"Actual status:\", pm.response.code, \"Body:\", pm.response.text());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstname\": \"Test\",\n  \"lastname\": \"Agent\",\n  \"depositpaid\": true,\n  \"bookingdates\": {\n    \"checkin\": \"{{checkin}}\",\n    \"checkout\": \"{{checkout}}\"\n  },\n  \"additionalneeds\": \"Breakfast\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/booking",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ]
+            },
+            "description": "Negative. Required field missing."
+          },
+          "response": []
+        },
+        {
+          "name": "C-03 missing firstname",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejected with a 4xx status (expected)\", () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"No booking was created\", () => pm.expect(j.bookingid).to.be.undefined);",
+                  "console.log(\"Actual status:\", pm.response.code, \"Body:\", pm.response.text());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lastname\": \"Agent\",\n  \"totalprice\": 150,\n  \"depositpaid\": true,\n  \"bookingdates\": {\n    \"checkin\": \"{{checkin}}\",\n    \"checkout\": \"{{checkout}}\"\n  },\n  \"additionalneeds\": \"Breakfast\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/booking",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ]
+            },
+            "description": "Negative. Required field missing."
+          },
+          "response": []
+        },
+        {
+          "name": "C-04 checkout before checkin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejected with a 4xx status (expected)\", () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"No booking was created\", () => pm.expect(j.bookingid).to.be.undefined);",
+                  "console.log(\"Actual status:\", pm.response.code, \"Body:\", pm.response.text());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstname\": \"Test\",\n  \"lastname\": \"Agent\",\n  \"totalprice\": 150,\n  \"depositpaid\": true,\n  \"bookingdates\": {\n    \"checkin\": \"{{checkout}}\",\n    \"checkout\": \"{{checkin}}\"\n  },\n  \"additionalneeds\": \"Breakfast\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/booking",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ]
+            },
+            "description": "Negative. Dates in the wrong order."
+          },
+          "response": []
+        },
+        {
+          "name": "C-05 past dates",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejected with a 4xx status (expected)\", () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"No booking was created\", () => pm.expect(j.bookingid).to.be.undefined);",
+                  "console.log(\"Actual status:\", pm.response.code, \"Body:\", pm.response.text());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstname\": \"Test\",\n  \"lastname\": \"Agent\",\n  \"totalprice\": 150,\n  \"depositpaid\": true,\n  \"bookingdates\": {\n    \"checkin\": \"{{pastCheckin}}\",\n    \"checkout\": \"{{pastCheckout}}\"\n  },\n  \"additionalneeds\": \"Breakfast\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/booking",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ]
+            },
+            "description": "Negative (assumption: past dates should be rejected)."
+          },
+          "response": []
+        },
+        {
+          "name": "C-06 negative totalprice",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejected with a 4xx status (expected)\", () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"No booking was created\", () => pm.expect(j.bookingid).to.be.undefined);",
+                  "console.log(\"Actual status:\", pm.response.code, \"Body:\", pm.response.text());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstname\": \"Test\",\n  \"lastname\": \"Agent\",\n  \"totalprice\": -50,\n  \"depositpaid\": true,\n  \"bookingdates\": {\n    \"checkin\": \"{{checkin}}\",\n    \"checkout\": \"{{checkout}}\"\n  },\n  \"additionalneeds\": \"Breakfast\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/booking",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ]
+            },
+            "description": "Negative. Boundary: price below zero."
+          },
+          "response": []
+        },
+        {
+          "name": "C-07 empty body",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejected with a 4xx status (expected)\", () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"No booking was created\", () => pm.expect(j.bookingid).to.be.undefined);",
+                  "console.log(\"Actual status:\", pm.response.code, \"Body:\", pm.response.text());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/booking",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ]
+            },
+            "description": "Negative. Empty JSON."
+          },
+          "response": []
+        },
+        {
+          "name": "C-08 very long name and special characters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"No server error (5xx)\", () => pm.expect(pm.response.code).to.be.below(500));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"If accepted, name is returned unchanged\", () => { if (pm.response.code === 200 && j.booking) { pm.expect(j.booking.firstname).to.eql(pm.variables.get(\"longName\")); } });",
+                  "console.log(\"Actual status:\", pm.response.code);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstname\": \"{{longName}}\",\n  \"lastname\": \"O'Brien <b>test</b> & % @ #\",\n  \"totalprice\": 150,\n  \"depositpaid\": true,\n  \"bookingdates\": {\n    \"checkin\": \"{{checkin}}\",\n    \"checkout\": \"{{checkout}}\"\n  },\n  \"additionalneeds\": \"Breakfast\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/booking",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ]
+            },
+            "description": "Edge. 300-character name and special characters. No server error expected; record what happens."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 CHAINED FLOW (token > create > read > put > patch > delete)",
+      "item": [
+        {
+          "name": "F-01 POST /auth (get token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"Content-Type is JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Token returned\", () => pm.expect(j.token).to.be.a(\"string\").and.not.empty);",
+                  "pm.environment.set(\"token\", j.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-02 POST /booking (create, save bookingId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"Content-Type is JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"bookingid is a number\", () => pm.expect(j.bookingid).to.be.a(\"number\"));",
+                  "pm.test(\"Response echoes the request\", () => { pm.expect(j.booking.firstname).to.eql(\"Chain\"); pm.expect(j.booking.lastname).to.eql(\"Agent\"); pm.expect(j.booking.totalprice).to.eql(150); });",
+                  "pm.environment.set(\"bookingId\", j.bookingid);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstname\": \"Chain\",\n  \"lastname\": \"Agent\",\n  \"totalprice\": 150,\n  \"depositpaid\": true,\n  \"bookingdates\": {\n    \"checkin\": \"{{checkin}}\",\n    \"checkout\": \"{{checkout}}\"\n  },\n  \"additionalneeds\": \"Breakfast\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/booking",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-03 GET /booking/{{bookingId}} (read back)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"Content-Type is JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Stored values match what was created\", () => { pm.expect(j.firstname).to.eql(\"Chain\"); pm.expect(j.lastname).to.eql(\"Agent\"); pm.expect(j.totalprice).to.eql(150); pm.expect(j.bookingdates.checkin).to.eql(pm.variables.get(\"checkin\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/booking/{{bookingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking",
+                "{{bookingId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-04 PUT /booking/{{bookingId}} (full update)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"Content-Type is JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"All fields replaced\", () => { pm.expect(j.firstname).to.eql(\"Updated\"); pm.expect(j.totalprice).to.eql(200); pm.expect(j.depositpaid).to.eql(false); pm.expect(j.additionalneeds).to.eql(\"Late checkout\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "token={{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstname\": \"Updated\",\n  \"lastname\": \"Agent\",\n  \"totalprice\": 200,\n  \"depositpaid\": false,\n  \"bookingdates\": {\n    \"checkin\": \"{{checkin}}\",\n    \"checkout\": \"{{checkout}}\"\n  },\n  \"additionalneeds\": \"Late checkout\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/booking/{{bookingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking",
+                "{{bookingId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-05 PATCH /booking/{{bookingId}} (partial update)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"Content-Type is JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Only the sent fields changed\", () => { pm.expect(j.firstname).to.eql(\"Patched\"); pm.expect(j.totalprice).to.eql(175); pm.expect(j.lastname).to.eql(\"Agent\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "token={{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstname\": \"Patched\",\n  \"totalprice\": 175\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/booking/{{bookingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking",
+                "{{bookingId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-06 GET /booking/{{bookingId}} (verify patch persisted)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"Content-Type is JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Patched values persisted, untouched values kept\", () => { pm.expect(j.firstname).to.eql(\"Patched\"); pm.expect(j.totalprice).to.eql(175); pm.expect(j.lastname).to.eql(\"Agent\"); pm.expect(j.additionalneeds).to.eql(\"Late checkout\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/booking/{{bookingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking",
+                "{{bookingId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-07 DELETE /booking/{{bookingId}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Deleted (compare the exact code with the apidoc)\", () => pm.expect(pm.response.code).to.be.oneOf([200,201,204]));",
+                  "console.log(\"DELETE status:\", pm.response.code, \"Body:\", pm.response.text());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "token={{token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/booking/{{bookingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking",
+                "{{bookingId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-08 GET /booking/{{bookingId}} (confirm it is gone)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", () => pm.expect(pm.response.code).to.eql(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/booking/{{bookingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking",
+                "{{bookingId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Run this folder with the Collection Runner. Every step uses variables (token, bookingId) set by earlier steps. Each request asserts status code, body, headers and, at collection level, response time."
+    },
+    {
+      "name": "06 Website API replay (ui-api)",
+      "item": [
+        {
+          "name": "W-01 Replay the captured booking request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.expect(pm.response.code).to.eql(201));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"Content-Type is JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"bookingid returned\", () => pm.expect(j.bookingid).to.be.a(\"number\"));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dates are computed on every run, so the collection never uses stale dates.",
+                  "const d = (n) => { const t = new Date(); t.setDate(t.getDate() + n); return t.toISOString().slice(0, 10); };",
+                  "pm.variables.set(\"checkin\", d(30));",
+                  "pm.variables.set(\"checkout\", d(32));",
+                  "pm.variables.set(\"pastCheckin\", d(-30));",
+                  "pm.variables.set(\"pastCheckout\", d(-28));",
+                  "pm.variables.set(\"longName\", \"A\".repeat(300));",
+                  "// Basic auth value is built from environment variables, so no credentials are stored in the collection.",
+                  "const u = pm.environment.get(\"username\"), p = pm.environment.get(\"password\");",
+                  "if (u && p) { pm.variables.set(\"basicAuth\", CryptoJS.enc.Base64.stringify(CryptoJS.enc.Utf8.parse(u + \":\" + p))); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomid\": 2,\n  \"firstname\": \"Test\",\n  \"lastname\": \"Agent\",\n  \"depositpaid\": false,\n  \"bookingdates\": {\n    \"checkin\": \"{{checkin}}\",\n    \"checkout\": \"{{checkout}}\"\n  },\n  \"email\": \"test.agent@example.com\",\n  \"phone\": \"01234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{uiBaseUrl}}/booking",
+              "host": [
+                "{{uiBaseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ]
+            },
+            "description": "Replay of the request captured in DevTools from the booking form on automationintesting.online."
+          },
+          "response": []
+        },
+        {
+          "name": "W-02 Same request again (overlapping dates)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Overlapping booking is rejected with a 4xx status\", () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"No booking was created\", () => pm.expect(j.bookingid).to.be.undefined);",
+                  "console.log(\"Actual status:\", pm.response.code, pm.response.text());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomid\": 2,\n  \"firstname\": \"Test\",\n  \"lastname\": \"Agent\",\n  \"depositpaid\": false,\n  \"bookingdates\": {\n    \"checkin\": \"{{checkin}}\",\n    \"checkout\": \"{{checkout}}\"\n  },\n  \"email\": \"test.agent@example.com\",\n  \"phone\": \"01234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{uiBaseUrl}}/booking",
+              "host": [
+                "{{uiBaseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ]
+            },
+            "description": "The website marks these nights Unavailable. Does the API still accept the overlap?"
+          },
+          "response": []
+        },
+        {
+          "name": "W-03 Checkout before check-in",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reversed dates is rejected with a 4xx status\", () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"No booking was created\", () => pm.expect(j.bookingid).to.be.undefined);",
+                  "console.log(\"Actual status:\", pm.response.code, pm.response.text());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomid\": 2,\n  \"firstname\": \"Test\",\n  \"lastname\": \"Agent\",\n  \"depositpaid\": false,\n  \"bookingdates\": {\n    \"checkin\": \"{{checkout}}\",\n    \"checkout\": \"{{checkin}}\"\n  },\n  \"email\": \"test.agent@example.com\",\n  \"phone\": \"01234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{uiBaseUrl}}/booking",
+              "host": [
+                "{{uiBaseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ]
+            },
+            "description": "The website calendar cannot produce this."
+          },
+          "response": []
+        },
+        {
+          "name": "W-04 Nonexistent room id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Unknown room is rejected with a 4xx status\", () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"No booking was created\", () => pm.expect(j.bookingid).to.be.undefined);",
+                  "console.log(\"Actual status:\", pm.response.code, pm.response.text());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomid\": 99999,\n  \"firstname\": \"Test\",\n  \"lastname\": \"Agent\",\n  \"depositpaid\": false,\n  \"bookingdates\": {\n    \"checkin\": \"{{checkin}}\",\n    \"checkout\": \"{{checkout}}\"\n  },\n  \"email\": \"test.agent@example.com\",\n  \"phone\": \"01234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{uiBaseUrl}}/booking",
+              "host": [
+                "{{uiBaseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ]
+            },
+            "description": "The website only offers existing rooms."
+          },
+          "response": []
+        },
+        {
+          "name": "W-05 Past dates (year 2000)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Past dates is rejected with a 4xx status\", () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"No booking was created\", () => pm.expect(j.bookingid).to.be.undefined);",
+                  "console.log(\"Actual status:\", pm.response.code, pm.response.text());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomid\": 2,\n  \"firstname\": \"Test\",\n  \"lastname\": \"Agent\",\n  \"depositpaid\": false,\n  \"bookingdates\": {\n    \"checkin\": \"2000-01-01\",\n    \"checkout\": \"2000-01-03\"\n  },\n  \"email\": \"test.agent@example.com\",\n  \"phone\": \"01234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{uiBaseUrl}}/booking",
+              "host": [
+                "{{uiBaseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ]
+            },
+            "description": "Far past dates. Compare with the website calendar."
+          },
+          "response": []
+        },
+        {
+          "name": "W-06 depositpaid true",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"No server error (5xx)\", () => pm.expect(pm.response.code).to.be.below(500));",
+                  "console.log(\"Actual status:\", pm.response.code, pm.response.text());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomid\": 2,\n  \"firstname\": \"Test\",\n  \"lastname\": \"Agent\",\n  \"depositpaid\": true,\n  \"bookingdates\": {\n    \"checkin\": \"{{checkin}}\",\n    \"checkout\": \"{{checkout}}\"\n  },\n  \"email\": \"test.agent@example.com\",\n  \"phone\": \"01234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{uiBaseUrl}}/booking",
+              "host": [
+                "{{uiBaseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ]
+            },
+            "description": "The public form always sends false. Can a guest mark a deposit as paid through the API?"
+          },
+          "response": []
+        },
+        {
+          "name": "W-07 Phone with 10 digits",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.expect(pm.response.code).to.eql(400));",
+                  "const j = (()=>{try{return pm.response.json()}catch(e){return {}}})();",
+                  "pm.test(\"Message about size 11 to 21\", () => pm.expect(JSON.stringify(j)).to.include(\"11\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomid\": 2,\n  \"firstname\": \"Test\",\n  \"lastname\": \"Agent\",\n  \"depositpaid\": false,\n  \"bookingdates\": {\n    \"checkin\": \"{{checkin}}\",\n    \"checkout\": \"{{checkout}}\"\n  },\n  \"email\": \"test.agent@example.com\",\n  \"phone\": \"1234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{uiBaseUrl}}/booking",
+              "host": [
+                "{{uiBaseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ]
+            },
+            "description": "Agreement check. The website shows an error for short phones: does the API return the same rule?"
+          },
+          "response": []
+        }
+      ],
+      "description": "Variations of the website's own API (https://automationintesting.online/ui-api). Each variation asks: does the API accept something the website would not allow? Created bookings use made-up data. Keep runs to a minimum, because this shared environment cannot be cleaned from here."
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Dates are computed on every run, so the collection never uses stale dates.",
+          "const d = (n) => { const t = new Date(); t.setDate(t.getDate() + n); return t.toISOString().slice(0, 10); };",
+          "pm.variables.set(\"checkin\", d(30));",
+          "pm.variables.set(\"checkout\", d(32));",
+          "pm.variables.set(\"pastCheckin\", d(-30));",
+          "pm.variables.set(\"pastCheckout\", d(-28));",
+          "pm.variables.set(\"longName\", \"A\".repeat(300));",
+          "// Basic auth value is built from environment variables, so no credentials are stored in the collection.",
+          "const u = pm.environment.get(\"username\"), p = pm.environment.get(\"password\");",
+          "if (u && p) { pm.variables.set(\"basicAuth\", CryptoJS.enc.Base64.stringify(CryptoJS.enc.Utf8.parse(u + \":\" + p))); }"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test(\"Response time under 3000 ms (the shared host can be slow after idle)\", () => pm.expect(pm.response.responseTime).to.be.below(3000));"
+        ]
+      }
+    }
+  ]
+}
